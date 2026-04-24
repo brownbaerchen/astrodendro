@@ -220,8 +220,9 @@ class Dendrogram(object):
             # with value zero added above when index_map was created
 
             indices_adjacent = neighbours(self, indices[i])
-            adjacent = [self.index_map[c] for c in indices_adjacent
-                        if self.index_map[c] > -1]
+
+            adjacent = [self.index_map[*c] for c in indices_adjacent
+                        if self.index_map[*c] > -1]
 
             # Replace adjacent elements by its ancestor
             adjacent = [structures[a].ancestor for a in adjacent]
@@ -355,7 +356,7 @@ class Dendrogram(object):
         -------
         List of N-dimensional locations of each neighbour
         """
-        return [tuple(c) for c in np.add(_offsets[self.n_dim], idx)]
+        return np.add(_offsets[self.n_dim], idx)
 
     @property
     def trunk(self):
