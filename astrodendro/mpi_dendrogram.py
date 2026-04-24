@@ -42,7 +42,6 @@ The function :func:`compute_parallel` returns the global
 import numpy as np
 
 from .dendrogram import Dendrogram
-from . import pruning
 
 
 # ---------------------------------------------------------------------------

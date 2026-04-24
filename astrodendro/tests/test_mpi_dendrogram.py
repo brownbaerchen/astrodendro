@@ -176,8 +176,10 @@ class TestMerge2D:
 
     def test_peak_exactly_at_boundary(self):
         """Peak pixel sits exactly on the last row of the left slab."""
+        # 8 rows, 2 chunks → rows 0-3 (left slab), rows 4-7 (right slab).
+        # Row 3 is the last row of the left slab.
         data = np.zeros((8, 8))
-        data[3, 4] = 6.0   # last row of left slab when n_chunks=2, nrows=8 → split at row 4
+        data[3, 4] = 6.0   # peak on last row of left slab
         data[3, 3] = 3.0
         data[3, 5] = 3.0
         params = dict(min_value=0.5)
@@ -335,14 +337,38 @@ class TestMerge3D:
 # compute_parallel  (requires mpi4py and a multi-rank environment)
 # ---------------------------------------------------------------------------
 
-mpi4py = pytest.importorskip("mpi4py", reason="mpi4py not installed")
+# The Python package is present, but the MPI runtime library may not be installed.
+# Wrap the actual MPI attribute access in a try/except so the tests are skipped
+# (not failed) in environments where only the Python package is available.
+try:
+    from mpi4py import MPI as _MPI_check
+    _mpi_runtime_available = True
+except RuntimeError:
+    _mpi_runtime_available = False
+
+mpi_runtime = pytest.mark.skipif(
+    not _mpi_runtime_available,
+    reason="MPI runtime library (libmpi.so) not available",
+)
 
 
 class TestComputeParallel:
     """Smoke-tests for the ``compute_parallel`` entry point."""
 
-    def test_import(self):
-        from ..mpi_dendrogram import compute_parallel  # noqa: F401
+    @mpi_runtime
+    def test_single_rank_matches_serial(self):
+        """With a single MPI rank compute_parallel should match the serial result."""
+        from ..mpi_dendrogram import compute_parallel
+        from mpi4py import MPI
+        if MPI.COMM_WORLD.Get_size() != 1:
+            pytest.skip("Test requires exactly 1 MPI rank")
+        data = np.zeros((8, 6))
+        data[2, 2] = 5.0
+        data[6, 4] = 4.0
+        params = dict(min_value=0.5, min_delta=0.5)
+        ref = Dendrogram.compute(data, **params)
+        res = compute_parallel(data, **params)
+        _assert_dendrograms_equal(ref, res)
 
     def test_raises_on_missing_mpi4py(self, monkeypatch):
         """
