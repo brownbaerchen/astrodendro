@@ -40,6 +40,9 @@ docs = [
   "sphinx<7",
   "sphinx-astropy",
 ]
+mpi = [
+  "mpi4py",
+]
 test = [
   "pytest",
   "pytest-cov",
